@@ -126,6 +126,6 @@ class Settings:
             telegram_token=token,
             llm_api_key=api_key,
             llm_base_url=os.getenv("LLM_BASE_URL", GEMINI_OPENAI_URL),
-            llm_model=os.getenv("LLM_MODEL", "gemini-3.8-flash"),
+            llm_model=os.getenv("LLM_MODEL", "gemini-3.1-flash-lite"),
             db_path=Path(os.getenv("DB_PATH", str(DATA_DIR / "agenda.db"))),
         )
