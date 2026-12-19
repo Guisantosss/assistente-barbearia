@@ -8,20 +8,19 @@ A barbearia (Corte Fino) é fictícia. O projeto mostra, num problema real de pe
 - **RAG** (geração aumentada por recuperação): o modelo responde com base nos documentos da barbearia, e não no que "acha";
 - **Function calling**: o modelo aciona ferramentas de verdade (consultar agenda, agendar, cancelar), e o código valida cada pedido.
 
-## Exemplo de conversa
+## Funcionando no Telegram
 
-> Exemplo ilustrativo do fluxo. A resposta exata muda conforme o modelo usado.
+Conversa real com o bot rodando com o Gemini (`gemini-3.1-flash-lite`). O cliente pergunta o preço, consulta os horários livres, agenda e tira uma dúvida, e depois cancela, tudo em linguagem natural.
 
-```
-Cliente:    tem horário pra corte e barba amanhã à tarde?
-Atendente:  Amanhã (sábado) tenho livre às 13:00, 14:00, 15:00 e 16:00. Qual prefere?
-Cliente:    15h. Meu nome é Rafael
-Atendente:  Confirmando: Corte + barba, sábado 19/12 às 15:00, no nome de Rafael. Posso marcar?
-Cliente:    pode
-Atendente:  Prontinho, Rafael! Horário marcado (nº 12). Até sábado!
-Cliente:    quanto custa só o pezinho?
-Atendente:  O pezinho sai R$ 20,00 e leva uns 30 minutos.
-```
+<p>
+  <img src="docs/conversa-agendamento.png" alt="Conversa no Telegram: o cliente pergunta o preço do corte e barba, pede horários para terça à tarde, escolhe 15h no nome de Rafael, confirma o agendamento e pergunta se aceitam Pix" width="520">
+</p>
+
+<p>
+  <img src="docs/conversa-cancelamento.png" alt="Conversa no Telegram: o cliente pede para cancelar, o bot mostra o agendamento de terça às 15h, pede confirmação e cancela" width="520">
+</p>
+
+O atendente confirma os dados antes de marcar e de cancelar. Os horários vêm da agenda de verdade, pela ferramenta `consultar_horarios`, e não da imaginação do modelo. O preço e a forma de pagamento vêm dos documentos da barbearia, pelo RAG.
 
 ## Como funciona
 
