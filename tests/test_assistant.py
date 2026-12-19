@@ -13,9 +13,11 @@ class FakeLLM:
     def __init__(self, replies):
         self.replies = list(replies)
         self.calls = []
+        self.tool_choices = []
 
-    async def complete(self, messages, tools):
+    async def complete(self, messages, tools, tool_choice="auto"):
         self.calls.append([dict(m) for m in messages])
+        self.tool_choices.append(tool_choice)
         return self.replies.pop(0)
 
 
@@ -82,15 +84,86 @@ async def test_tool_error_is_returned_to_the_model(agenda, knowledge):
     assert "não abre" in result["erro"]
 
 
+async def test_after_last_tool_round_the_model_still_answers(agenda, knowledge):
+    """Se a última rodada marcou o horário, o cliente tem que saber disso."""
+    book = LLMReply(None, [call("agendar", nome="Ana", servico="corte",
+                                data="2026-12-16", hora="15:00")])
+    llm = FakeLLM([book, LLMReply("Marcado, Ana! Quarta às 15h.")])
+    bot = Assistant(llm, knowledge, agenda, max_tool_rounds=1)
+
+    answer = await bot.reply(1, "pode marcar")
+
+    assert answer == "Marcado, Ana! Quarta às 15h."
+    assert llm.tool_choices == ["auto", "none"]
+    assert len(agenda.upcoming(1)) == 1
+
+
 async def test_tool_loop_limit_falls_back(agenda, knowledge):
     loop = LLMReply(None, [call("meus_agendamentos")])
-    llm = FakeLLM([loop] * 3)
+    llm = FakeLLM([loop] * 4)
     bot = Assistant(llm, knowledge, agenda, max_tool_rounds=3)
 
     answer = await bot.reply(1, "meus horários")
 
     assert "WhatsApp" in answer
-    assert len(llm.calls) == 3
+    assert len(llm.calls) == 4
+
+
+async def test_provider_extra_fields_go_back_to_the_model(agenda, knowledge):
+    """O Gemini devolve uma assinatura junto da chamada e recusa a conversa sem ela."""
+    raw = {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [{
+            "id": "call_meus_agendamentos", "type": "function",
+            "function": {"name": "meus_agendamentos", "arguments": "{}"},
+            "extra_content": {"google": {"thought_signature": "assinatura"}},
+        }],
+    }
+    llm = FakeLLM([
+        LLMReply(None, [call("meus_agendamentos")], raw_message=raw),
+        LLMReply("Você não tem horários marcados."),
+    ])
+    await Assistant(llm, knowledge, agenda).reply(1, "tenho horário?")
+
+    sent = llm.calls[1][-2]
+    assert sent["tool_calls"][0]["extra_content"]["google"]["thought_signature"] == "assinatura"
+
+
+def test_to_reply_keeps_extra_fields_from_the_sdk():
+    from openai.types.chat import ChatCompletionMessage
+
+    from barbearia.llm import to_reply
+
+    message = ChatCompletionMessage.model_validate({
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [{
+            "id": "c1", "type": "function",
+            "function": {"name": "meus_agendamentos", "arguments": "{}"},
+            "extra_content": {"google": {"thought_signature": "abc"}},
+        }],
+    })
+    reply = to_reply(message)
+    assert reply.tool_calls[0].name == "meus_agendamentos"
+    assert reply.raw_message["content"] is None
+    assert reply.raw_message["tool_calls"][0]["extra_content"]["google"]["thought_signature"] == "abc"
+
+
+def test_run_tool_survives_unexpected_errors(agenda, monkeypatch):
+    def boom(*args, **kwargs):
+        raise RuntimeError("falha inesperada")
+
+    monkeypatch.setattr(agenda, "free_slots", boom)
+    result = json.loads(run_tool(agenda, 1, "consultar_horarios",
+                                 json.dumps({"data": "2026-12-16", "servico": "corte"})))
+    assert "Não consegui" in result["erro"]
+
+
+def test_run_tool_rejects_time_with_timezone(agenda):
+    result = json.loads(run_tool(agenda, 1, "agendar", json.dumps(
+        {"nome": "Ana", "servico": "corte", "data": "2026-12-16", "hora": "15:00-03:00"})))
+    assert "Hora inválida" in result["erro"]
 
 
 def test_run_tool_rejects_malformed_json(agenda):

@@ -6,6 +6,7 @@
   "intervalo_minutos": 30,
   "dias_maximos_antecedencia": 30,
   "agendamentos_futuros_por_cliente": 3,
+  "cancelamento_ate_horas_antes": 2,
   "funcionamento": {
     "segunda": null,
     "terca": ["09:00", "19:00"],

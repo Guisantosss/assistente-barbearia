@@ -85,9 +85,13 @@ class Agenda:
     @staticmethod
     def parse_time(value: str) -> time:
         try:
-            return time.fromisoformat(value.strip())
+            parsed = time.fromisoformat(value.strip())
         except (ValueError, AttributeError):
-            raise BookingError(f"Hora inválida: '{value}'. Use o formato HH:MM.") from None
+            parsed = None
+        # Hora com fuso ("15:00-03:00") é recusada: tudo aqui é no horário da barbearia.
+        if parsed is None or parsed.tzinfo is not None:
+            raise BookingError(f"Hora inválida: '{value}'. Use o formato HH:MM.")
+        return parsed
 
     def _check_day(self, day: date) -> tuple[time, time]:
         today = self.now().date()
@@ -204,6 +208,12 @@ class Agenda:
         booking = self._row_to_booking(row)
         if booking.start <= self.now():
             raise BookingError("Esse horário já começou ou já passou.")
+        hours = self.config.min_cancel_hours
+        if booking.start - self.now() < timedelta(hours=hours):
+            raise BookingError(
+                f"Pelo assistente, dá para cancelar até {hours} horas antes. "
+                f"Fale com a equipe pelo WhatsApp: {self.config.human_contact}."
+            )
         self._conn.execute("UPDATE bookings SET status = 'cancelado' WHERE id = ?", (booking_id,))
         return booking
 

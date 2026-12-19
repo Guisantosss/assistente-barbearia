@@ -18,7 +18,7 @@ from typing import Any
 from .agenda import Agenda
 from .config import WEEKDAY_NAMES
 from .knowledge import KnowledgeBase, money
-from .llm import LLM
+from .llm import LLM, LLMReply
 from .tools import run_tool, tool_schemas
 
 logger = logging.getLogger(__name__)
@@ -106,22 +106,15 @@ Se ela devolver "erro", explique o motivo e ofereça outros horários.
             if not result.tool_calls:
                 answer = (result.content or "").strip()
                 break
-
-            messages.append({
-                "role": "assistant",
-                "content": result.content or "",
-                "tool_calls": [
-                    {"id": c.id, "type": "function",
-                     "function": {"name": c.name, "arguments": c.arguments}}
-                    for c in result.tool_calls
-                ],
-            })
-            for call in result.tool_calls:
-                output = run_tool(self.agenda, chat_id, call.name, call.arguments)
-                logger.info("ferramenta %s(%s) -> %s", call.name, call.arguments, output)
-                messages.append({"role": "tool", "tool_call_id": call.id, "content": output})
+            self._run_tools(chat_id, result, messages)
         else:
+            # Acabaram as rodadas. Uma ferramenta pode ter acabado de marcar ou cancelar
+            # um horário, então pede ao modelo uma resposta final, sem novas ferramentas,
+            # para o cliente não ler "deu erro" com o horário já marcado.
             logger.warning("Limite de %s rodadas de ferramentas atingido.", self.max_tool_rounds)
+            result = await self.llm.complete(messages, self._tools, tool_choice="none")
+            if not result.tool_calls:
+                answer = (result.content or "").strip()
 
         if not answer:
             answer = FALLBACK.format(contact=self.config.human_contact)
@@ -129,3 +122,22 @@ Se ela devolver "erro", explique o motivo e ofereça outros horários.
         history.append({"role": "user", "content": text})
         history.append({"role": "assistant", "content": answer})
         return answer
+
+    def _run_tools(self, chat_id: int, result: LLMReply, messages: list[dict[str, Any]]) -> None:
+        """Executa as ferramentas pedidas e põe os resultados na conversa."""
+        if result.raw_message is not None:
+            messages.append(result.raw_message)  # inteira, com campos extras do provedor
+        else:
+            messages.append({
+                "role": "assistant",
+                "content": result.content,
+                "tool_calls": [
+                    {"id": c.id, "type": "function",
+                     "function": {"name": c.name, "arguments": c.arguments}}
+                    for c in result.tool_calls
+                ],
+            })
+        for call in result.tool_calls:
+            output = run_tool(self.agenda, chat_id, call.name, call.arguments)
+            logger.debug("ferramenta %s(%s) -> %s", call.name, call.arguments, output)
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": output})

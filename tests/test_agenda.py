@@ -117,6 +117,15 @@ def test_cannot_cancel_someone_elses_booking(agenda):
     assert len(agenda.upcoming(1)) == 1
 
 
+def test_cancel_less_than_two_hours_before_is_refused(agenda):
+    soon = agenda.book(1, "Ana", "corte", TUESDAY, time(11, 30))   # daqui a 1h20
+    later = agenda.book(1, "Ana", "corte", TUESDAY, time(12, 30))  # daqui a 2h20
+    with pytest.raises(BookingError, match="2 horas antes"):
+        agenda.cancel(1, soon.id)
+    agenda.cancel(1, later.id)
+    assert [b.id for b in agenda.upcoming(1)] == [soon.id]
+
+
 def test_cancel_twice(agenda):
     booking = agenda.book(1, "Ana", "corte", WEDNESDAY, time(9, 0))
     agenda.cancel(1, booking.id)

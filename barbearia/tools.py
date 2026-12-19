@@ -8,10 +8,13 @@ para o modelo explicar o motivo ao cliente em vez de inventar um sucesso.
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 
 from .agenda import Agenda, BookingError
 from .config import WEEKDAY_NAMES
+
+logger = logging.getLogger(__name__)
 
 
 def tool_schemas(service_keys: list[str]) -> list[dict[str, Any]]:
@@ -149,5 +152,8 @@ def run_tool(agenda: Agenda, chat_id: int, name: str, raw_arguments: str) -> str
 
     except BookingError as error:
         result = {"erro": str(error)}
+    except Exception:  # argumento estranho do modelo não pode derrubar o atendimento
+        logger.exception("Erro inesperado na ferramenta %s", name)
+        result = {"erro": "Não consegui processar esse pedido. Confira os dados e tente de novo."}
 
     return json.dumps(result, ensure_ascii=False)

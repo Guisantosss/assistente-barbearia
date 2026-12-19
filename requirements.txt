@@ -2,6 +2,7 @@ python-telegram-bot>=22,<23
 openai>=1.40
 rank-bm25>=0.2.2
 python-dotenv>=1.0
+tzdata  # fusos horários no Windows, que não traz essa base
 
 # testes
 pytest>=8

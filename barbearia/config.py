@@ -48,6 +48,7 @@ class BusinessConfig:
     slot_minutes: int
     max_days_ahead: int
     max_future_bookings: int
+    min_cancel_hours: int
     opening_hours: dict[int, tuple[time, time] | None]  # weekday -> (abre, fecha)
     services: dict[str, Service]
 
@@ -85,6 +86,7 @@ class BusinessConfig:
             slot_minutes=slot,
             max_days_ahead=int(raw["dias_maximos_antecedencia"]),
             max_future_bookings=int(raw["agendamentos_futuros_por_cliente"]),
+            min_cancel_hours=int(raw.get("cancelamento_ate_horas_antes", 2)),
             opening_hours=hours,
             services=services,
         )

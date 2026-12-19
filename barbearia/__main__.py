@@ -38,8 +38,13 @@ async def terminal_chat(assistant: Assistant) -> None:
             break
         if text.lower() in {"sair", "exit", "quit"}:
             break
-        if text:
-            print(f"Atendente: {await assistant.reply(chat_id, text, 'Cliente')}\n")
+        if not text:
+            continue
+        try:
+            answer = await assistant.reply(chat_id, text, "Cliente")
+        except Exception as error:  # ex.: chave errada ou modelo inexistente
+            answer = f"[erro ao chamar o modelo: {error}]"
+        print(f"Atendente: {answer}\n")
 
 
 def main() -> None:
