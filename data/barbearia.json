@@ -1,0 +1,25 @@
+{
+  "nome": "Barbearia Corte Fino",
+  "fuso_horario": "America/Sao_Paulo",
+  "endereco": "Rua das Acácias, 120, Centro (endereço fictício)",
+  "whatsapp_humano": "(00) 00000-0000",
+  "intervalo_minutos": 30,
+  "dias_maximos_antecedencia": 30,
+  "agendamentos_futuros_por_cliente": 3,
+  "funcionamento": {
+    "segunda": null,
+    "terca": ["09:00", "19:00"],
+    "quarta": ["09:00", "19:00"],
+    "quinta": ["09:00", "19:00"],
+    "sexta": ["09:00", "20:00"],
+    "sabado": ["08:00", "17:00"],
+    "domingo": null
+  },
+  "servicos": {
+    "corte": {"nome": "Corte de cabelo", "duracao_minutos": 30, "preco": 45.0},
+    "barba": {"nome": "Barba completa", "duracao_minutos": 30, "preco": 35.0},
+    "corte_e_barba": {"nome": "Corte + barba", "duracao_minutos": 60, "preco": 70.0},
+    "pezinho": {"nome": "Pezinho (acabamento)", "duracao_minutos": 30, "preco": 20.0},
+    "sobrancelha": {"nome": "Sobrancelha na navalha", "duracao_minutos": 30, "preco": 15.0}
+  }
+}

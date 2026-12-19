@@ -1,0 +1,10 @@
+[project]
+name = "assistente-barbearia"
+version = "0.1.0"
+description = "Atendente virtual de barbearia no Telegram, com IA, RAG e agendamento."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
