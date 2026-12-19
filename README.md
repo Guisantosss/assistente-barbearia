@@ -73,7 +73,7 @@ Preencha o `.env`:
 
 - `TELEGRAM_TOKEN`: crie um bot no [@BotFather](https://t.me/BotFather) com `/newbot`.
 - `LLM_API_KEY`: para o Gemini, gere uma chave grátis no [Google AI Studio](https://aistudio.google.com/apikey).
-- `LLM_MODEL`: o modelo do provedor escolhido. Ele precisa suportar function calling.
+- `LLM_MODEL`: o modelo do provedor escolhido. O exemplo já vem com o `gemini-3.1-flash-lite`. Se trocar, o novo modelo precisa suportar function calling.
 
 Depois:
 
@@ -94,7 +94,7 @@ Troque o `data/barbearia.json` (nome, horários, serviços e preços) e os texto
 pytest -v
 ```
 
-São 54 testes, que cobrem as regras da agenda, a qualidade da busca, o fluxo do atendente com o modelo falso e as proteções do bot. Eles também rodam no GitHub Actions a cada push.
+São 55 testes, que cobrem as regras da agenda, a qualidade da busca, o fluxo do atendente com o modelo falso e as proteções do bot. Eles também rodam no GitHub Actions a cada push.
 
 ## Estrutura
 

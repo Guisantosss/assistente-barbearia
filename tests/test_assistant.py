@@ -41,7 +41,7 @@ async def test_plain_answer_is_saved_in_history(agenda, knowledge):
 async def test_relevant_knowledge_is_sent_to_the_model(agenda, knowledge):
     llm = FakeLLM([LLMReply("ok")])
     await Assistant(llm, knowledge, agenda).reply(1, "tem estacionamento?")
-    context = llm.calls[0][1]["content"]
+    context = llm.calls[0][0]["content"]
     assert "Estacionamento" in context
 
 
@@ -51,6 +51,16 @@ async def test_system_prompt_has_today_and_next_days(agenda, knowledge):
     prompt = llm.calls[0][0]["content"]
     assert "terça-feira, 15/12/2026" in prompt
     assert "sexta-feira: 2026-12-18" in prompt
+
+
+async def test_instructions_and_knowledge_go_in_one_system_message(agenda, knowledge):
+    """O Gemini só aproveita a última mensagem system: com duas, a data de hoje se perde."""
+    llm = FakeLLM([LLMReply("ok")])
+    await Assistant(llm, knowledge, agenda).reply(1, "tem estacionamento?")
+    system = [m["content"] for m in llm.calls[0] if m["role"] == "system"]
+    assert len(system) == 1
+    assert "terça-feira, 15/12/2026" in system[0]
+    assert "Estacionamento" in system[0]
 
 
 async def test_booking_through_tools(agenda, knowledge):

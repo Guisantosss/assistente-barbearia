@@ -91,11 +91,15 @@ Se ela devolver "erro", explique o motivo e ofereça outros horários.
         previous_user = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
         chunks = self.knowledge.search(f"{text} {previous_user}".strip(), k=3)
 
+        # Uma única mensagem system: o Gemini só aproveita a última, e com duas o modelo
+        # perdia as instruções, inclusive a data de hoje.
+        system = (
+            self.system_prompt(user_name)
+            + "\n\nTrechos da base de conhecimento ligados à mensagem do cliente:\n\n"
+            + self.knowledge.format(chunks)
+        )
         messages: list[dict[str, Any]] = [
-            {"role": "system", "content": self.system_prompt(user_name)},
-            {"role": "system", "content":
-                "Trechos da base de conhecimento ligados à mensagem do cliente:\n\n"
-                + self.knowledge.format(chunks)},
+            {"role": "system", "content": system},
             *history,
             {"role": "user", "content": text},
         ]
